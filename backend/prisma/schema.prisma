@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  customer
+  admin
+}
+
+enum FulfillmentType {
+  key
+  account_slot
+  manual
+}
+
+enum InventoryStatus {
+  available
+  exhausted
+  flagged
+}
+
+enum OrderStatus {
+  pending_payment
+  pending_verification
+  fulfilled
+  paid_pending_stock
+  rejected
+}
+
+enum OrderItemStatus {
+  active
+  expired
+  replaced
+}
+
+enum PaymentGateway {
+  manual_qr
+  esewa
+  khalti
+}
+
+enum PaymentStatus {
+  pending
+  verified
+  rejected
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  phone        String?   @unique
+  passwordHash String
+  role         Role      @default(customer)
+  createdAt    DateTime  @default(now())
+  orders       Order[]
+  verifiedPays Payment[] @relation("VerifiedByAdmin")
+}
+
+model Product {
+  id              String          @id @default(uuid())
+  name            String
+  slug            String          @unique
+  category        String
+  fulfillmentType FulfillmentType
+  imageUrl        String?
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  plans           Plan[]
+}
+
+model Plan {
+  id             String          @id @default(uuid())
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name           String
+  durationDays   Int
+  pricePaisa     Int
+  costPaisa      Int             @default(0)
+  inventoryItems InventoryItem[]
+  orderItems     OrderItem[]
+}
+
+model InventoryItem {
+  id               String          @id @default(uuid())
+  planId           String
+  plan             Plan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  encryptedPayload String
+  maxSlots         Int             @default(1)
+  usedSlots        Int             @default(0)
+  status           InventoryStatus @default(available)
+  expiresAt        DateTime?
+  createdAt        DateTime        @default(now())
+  orderItems       OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  remarksCode String      @unique
+  status      OrderStatus @default(pending_payment)
+  totalPaisa  Int
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+  payments    Payment[]
+}
+
+model OrderItem {
+  id                  String          @id @default(uuid())
+  orderId             String
+  order               Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  planId              String
+  plan                Plan            @relation(fields: [planId], references: [id])
+  inventoryItemId     String?
+  inventoryItem       InventoryItem?  @relation(fields: [inventoryItemId], references: [id])
+  customerTargetEmail String?
+  adminNote           String?
+  assignedSlot        Int?
+  startsAt            DateTime?
+  endsAt              DateTime?
+  status              OrderItemStatus @default(active)
+}
+
+model Payment {
+  id                String         @id @default(uuid())
+  orderId           String
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gateway           PaymentGateway @default(manual_qr)
+  gatewayRefId      String         @unique
+  receiptUrl        String?
+  amountPaisa       Int
+  status            PaymentStatus  @default(pending)
+  rejectionReason   String?
+  verifiedByAdminId String?
+  verifiedByAdmin   User?          @relation("VerifiedByAdmin", fields: [verifiedByAdminId], references: [id])
+  createdAt         DateTime       @default(now())
+}
+
