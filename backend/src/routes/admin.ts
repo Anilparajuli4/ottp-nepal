@@ -129,6 +129,50 @@ router.get('/payments/pending', async (_req, res) => {
   res.json({ payments });
 });
 
+async function assignInventorySlot(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  item: { id: string; planId: string; plan: { durationDays: number } },
+  now: Date
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<
+    Array<{ id: string; usedSlots: number; maxSlots: number }>
+  >`
+    SELECT id, "usedSlots", "maxSlots"
+    FROM "InventoryItem"
+    WHERE "planId" = ${item.planId}
+      AND "usedSlots" < "maxSlots"
+      AND status = 'available'
+    ORDER BY "createdAt" ASC
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED
+  `;
+
+  if (rows.length === 0) return false;
+
+  const inv = rows[0];
+  const nextUsed = inv.usedSlots + 1;
+  await tx.inventoryItem.update({
+    where: { id: inv.id },
+    data: {
+      usedSlots: nextUsed,
+      status: nextUsed >= inv.maxSlots ? 'exhausted' : 'available',
+    },
+  });
+
+  const endsAt = new Date(now.getTime() + item.plan.durationDays * 86400_000);
+  await tx.orderItem.update({
+    where: { id: item.id },
+    data: {
+      inventoryItemId: inv.id,
+      assignedSlot: nextUsed,
+      startsAt: now,
+      endsAt,
+    },
+  });
+
+  return true;
+}
+
 router.post('/payments/:paymentId/verify', async (req, res) => {
   const paymentId = String(req.params.paymentId);
   const { action, rejectionReason } = req.body as {
@@ -186,44 +230,10 @@ router.post('/payments/:paymentId/verify', async (req, res) => {
         continue;
       }
 
-      const rows = await tx.$queryRaw<
-        Array<{ id: string; usedSlots: number; maxSlots: number }>
-      >`
-        SELECT id, "usedSlots", "maxSlots"
-        FROM "InventoryItem"
-        WHERE "planId" = ${item.planId}
-          AND "usedSlots" < "maxSlots"
-          AND status = 'available'
-        ORDER BY "createdAt" ASC
-        LIMIT 1
-        FOR UPDATE SKIP LOCKED
-      `;
-
-      if (rows.length === 0) {
+      const assigned = await assignInventorySlot(tx, item, now);
+      if (!assigned) {
         allFulfilled = false;
-        continue;
       }
-
-      const inv = rows[0];
-      const nextUsed = inv.usedSlots + 1;
-      await tx.inventoryItem.update({
-        where: { id: inv.id },
-        data: {
-          usedSlots: nextUsed,
-          status: nextUsed >= inv.maxSlots ? 'exhausted' : 'available',
-        },
-      });
-
-      const endsAt = new Date(now.getTime() + item.plan.durationDays * 86400_000);
-      await tx.orderItem.update({
-        where: { id: item.id },
-        data: {
-          inventoryItemId: inv.id,
-          assignedSlot: nextUsed,
-          startsAt: now,
-          endsAt,
-        },
-      });
     }
 
     const orderStatus = allFulfilled ? 'fulfilled' : 'paid_pending_stock';
@@ -255,26 +265,70 @@ router.get('/orders', async (_req, res) => {
 
 router.post('/orders/items/:itemId/fulfill-manual', async (req, res) => {
   const itemId = String(req.params.itemId);
-  const { adminNote } = req.body as { adminNote?: string };
+  const { adminNote, email, password, pin, maxSlots, useStock } = req.body as {
+    adminNote?: string;
+    email?: string;
+    password?: string;
+    pin?: string;
+    maxSlots?: number;
+    useStock?: boolean;
+  };
 
   const item = await prisma.orderItem.findUnique({
     where: { id: itemId },
-    include: { plan: true, order: { include: { items: true } } },
+    include: { plan: { include: { product: true } }, order: { include: { items: true } } },
   });
   if (!item) return res.status(404).json({ error: 'Order item not found' });
 
   const now = new Date();
   const endsAt = new Date(now.getTime() + item.plan.durationDays * 86400_000);
 
-  await prisma.$transaction(async (tx) => {
-    await tx.orderItem.update({
-      where: { id: item.id },
-      data: {
-        startsAt: now,
-        endsAt,
-        adminNote: adminNote?.trim() || 'Activated by admin',
-      },
-    });
+  if (item.plan.product.fulfillmentType !== 'manual' && !useStock) {
+    if (!email?.trim() || !password?.trim()) {
+      return res.status(400).json({ error: 'Enter account email and password, or click Use Stock' });
+    }
+  }
+
+  const out = await prisma.$transaction(async (tx) => {
+    if (useStock) {
+      const assigned = await assignInventorySlot(tx, item, now);
+      if (!assigned) {
+        return { status: 409 as const, body: { error: 'No available stock in Inventory for this plan' } };
+      }
+    } else if (email?.trim() && password?.trim()) {
+      const totalSlots = Math.max(1, Number(maxSlots) || 1);
+      const inv = await tx.inventoryItem.create({
+        data: {
+          planId: item.planId,
+          encryptedPayload: encryptPayload({
+            email: email.trim(),
+            password: password.trim(),
+            ...(pin?.trim() ? { pin: pin.trim() } : {}),
+          }),
+          maxSlots: totalSlots,
+          usedSlots: 1,
+          status: totalSlots <= 1 ? 'exhausted' : 'available',
+        },
+      });
+      await tx.orderItem.update({
+        where: { id: item.id },
+        data: {
+          inventoryItemId: inv.id,
+          assignedSlot: 1,
+          startsAt: now,
+          endsAt,
+        },
+      });
+    } else {
+      await tx.orderItem.update({
+        where: { id: item.id },
+        data: {
+          startsAt: now,
+          endsAt,
+          adminNote: adminNote?.trim() || 'Activated by admin',
+        },
+      });
+    }
 
     const siblings = await tx.orderItem.findMany({ where: { orderId: item.orderId } });
     const allReady = siblings.every((s) => s.id === item.id || s.startsAt !== null);
@@ -284,9 +338,10 @@ router.post('/orders/items/:itemId/fulfill-manual', async (req, res) => {
         data: { status: 'fulfilled' },
       });
     }
+    return { status: 200 as const, body: { ok: true } };
   });
 
-  res.json({ ok: true });
+  res.status(out.status).json(out.body);
 });
 
 // Products & Plans CRUD
@@ -326,11 +381,12 @@ router.get('/products', async (_req, res) => {
 });
 
 router.post('/products', upload.single('image'), async (req, res) => {
-  const { name, slug, category, fulfillmentType, plansJson, initialStockJson } = req.body as {
+  const { name, slug, category, fulfillmentType, description, plansJson, initialStockJson } = req.body as {
     name?: string;
     slug?: string;
     category?: string;
     fulfillmentType?: 'key' | 'account_slot' | 'manual';
+    description?: string;
     plansJson?: string;
     initialStockJson?: string;
   };
@@ -377,6 +433,7 @@ router.post('/products', upload.single('image'), async (req, res) => {
         slug: cleanSlug,
         category: category.trim(),
         fulfillmentType,
+        description: description?.trim() || null,
         imageUrl,
         plans: {
           create: plans.map((pl) => ({
@@ -409,10 +466,11 @@ router.post('/products', upload.single('image'), async (req, res) => {
 
 router.patch('/products/:id', upload.single('image'), async (req, res) => {
   const id = String(req.params.id);
-  const { name, category, fulfillmentType, isActive } = req.body as {
+  const { name, category, fulfillmentType, description, isActive } = req.body as {
     name?: string;
     category?: string;
     fulfillmentType?: 'key' | 'account_slot' | 'manual';
+    description?: string;
     isActive?: string | boolean;
   };
 
@@ -426,6 +484,7 @@ router.patch('/products/:id', upload.single('image'), async (req, res) => {
       ...(name !== undefined ? { name } : {}),
       ...(category !== undefined ? { category } : {}),
       ...(fulfillmentType !== undefined ? { fulfillmentType } : {}),
+      ...(description !== undefined ? { description: description.trim() || null } : {}),
       ...(isActive !== undefined ? { isActive: isActive === true || isActive === 'true' } : {}),
       ...(imageUrl !== undefined ? { imageUrl } : {}),
     },

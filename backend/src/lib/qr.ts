@@ -1,5 +1,13 @@
 import QRCode from 'qrcode';
 
+export interface QrOption {
+  gateway: 'khalti' | 'esewa';
+  title: string;
+  qrImageUrl: string;
+  qrMode: 'dynamic_emv' | 'static_image' | 'test_qr';
+  qrLabel?: string;
+}
+
 interface TlvEntry {
   tag: string;
   value: string;
@@ -69,30 +77,63 @@ export async function generateOrderQr(
   qrImageUrl: string;
   qrMode: 'dynamic_emv' | 'static_image' | 'test_qr';
   qrLabel?: string;
+  qrOptions: QrOption[];
 }> {
   const qrOpts = { width: 360, margin: 4, errorCorrectionLevel: 'M' as const };
+  const qrOptions: QrOption[] = [];
 
-  // ── Mode 1: EMVCo Bank/Fonepay/NepalPay QR (starts with 000201) ──────────
+  // ── Option 1: EMVCo Bank/Fonepay/NepalPay QR OR Khalti static QR ─────────
   const baseQr = process.env.BASE_QR_STRING?.trim();
+  const staticUrl = process.env.MANUAL_QR_IMAGE_URL?.trim();
   if (baseQr && baseQr.startsWith('000201')) {
     const emv = buildDynamicEmvQr(baseQr, amountPaisa, remarksCode);
     const qrImageUrl = await QRCode.toDataURL(emv, qrOpts);
-    return { qrImageUrl, qrMode: 'dynamic_emv' };
+    qrOptions.push({
+      gateway: 'khalti',
+      title: 'Khalti / Bank QR',
+      qrImageUrl,
+      qrMode: 'dynamic_emv',
+    });
+  } else if (staticUrl) {
+    qrOptions.push({
+      gateway: 'khalti',
+      title: 'Khalti',
+      qrImageUrl: staticUrl,
+      qrMode: 'static_image',
+      qrLabel: 'Scan with Khalti',
+    });
   }
 
-  // ── Mode 2: Static image URL (original Khalti/eSewa screenshot) ──────────
-  const staticUrl = process.env.MANUAL_QR_IMAGE_URL?.trim();
-  if (staticUrl) {
-    const khaltiId = process.env.KHALTI_ID?.trim();
-    const khaltiName = process.env.KHALTI_NAME?.trim();
-    const qrLabel = khaltiId
-      ? `Scan with Khalti · ${khaltiName || ''} (${khaltiId})`.trim()
-      : undefined;
-    return { qrImageUrl: staticUrl, qrMode: 'static_image', qrLabel };
+  // ── Option 2: eSewa static QR ───────────────────────────────────────────
+  const esewaUrl = process.env.ESEWA_QR_IMAGE_URL?.trim();
+  if (esewaUrl) {
+    qrOptions.push({
+      gateway: 'esewa',
+      title: 'eSewa',
+      qrImageUrl: esewaUrl,
+      qrMode: 'static_image',
+      qrLabel: 'Scan with eSewa',
+    });
   }
 
-  // ── Fallback: test QR ─────────────────────────────────────────────────────
-  const testPayload = `OTTP-TEST|NPR:${(amountPaisa / 100).toFixed(2)}|REF:${remarksCode}`;
+  if (qrOptions.length > 0) {
+    const primary = qrOptions[0];
+    return {
+      qrImageUrl: primary.qrImageUrl,
+      qrMode: primary.qrMode,
+      qrLabel: primary.qrLabel,
+      qrOptions,
+    };
+  }
+
+  // ── Fallback: test QR ────────────────────────────────────────────────────
+  const testPayload = `SUBPASAL-TEST|NPR:${(amountPaisa / 100).toFixed(2)}|REF:${remarksCode}`;
   const qrImageUrl = await QRCode.toDataURL(testPayload, qrOpts);
-  return { qrImageUrl, qrMode: 'test_qr' };
+  return {
+    qrImageUrl,
+    qrMode: 'test_qr',
+    qrOptions: [
+      { gateway: 'khalti', title: 'Test QR', qrImageUrl, qrMode: 'test_qr' },
+    ],
+  };
 }

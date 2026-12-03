@@ -67,6 +67,7 @@ model Product {
   slug            String          @unique
   category        String
   fulfillmentType FulfillmentType
+  description     String?
   imageUrl        String?
   isActive        Boolean         @default(true)
   createdAt       DateTime        @default(now())

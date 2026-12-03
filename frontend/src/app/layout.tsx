@@ -6,8 +6,11 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
-  title: 'OTTP Nepal — Digital Subscriptions & Software',
-  description: 'Digital subscriptions, AI tools & software licenses in NPR.',
+  title: 'SubPasal — Digital Subscriptions & Software',
+  description: 'Digital subscriptions, video editing, music & software licenses in NPR.',
+  icons: {
+    icon: '/images/logo.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

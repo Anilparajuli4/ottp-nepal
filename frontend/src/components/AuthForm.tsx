@@ -65,17 +65,16 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   return (
     <div className="mx-auto max-w-sm px-4 py-14">
       <div className="rounded-2xl border border-[#E2E6F5] bg-white p-6 shadow-xs">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#3F51A8] text-[11px] font-bold text-white">
-            OT
-          </span>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#8B5CF6]">
-            OTTP Nepal Account
-          </span>
+        <div className="flex items-center">
+          <img
+            src="/images/logo.png"
+            alt="SubPasal"
+            className="h-9 w-auto object-contain"
+          />
         </div>
 
         <h1 className="mt-4 text-xl font-bold text-[#172554]">
-          {isRegister ? 'Create your account' : 'Sign in to OTTP'}
+          {isRegister ? 'Create your account' : 'Sign in to SubPasal'}
         </h1>
         <p className="mt-1 text-xs text-slate-500">
           {isRegister
@@ -175,7 +174,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </>
           ) : (
             <>
-              New to OTTP Nepal?{' '}
+              New to SubPasal?{' '}
               <Link href="/register" className="font-semibold text-[#3F51A8] hover:underline">
                 Create an account
               </Link>

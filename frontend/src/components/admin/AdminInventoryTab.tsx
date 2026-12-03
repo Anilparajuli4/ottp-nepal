@@ -31,9 +31,9 @@ export function AdminInventoryTab({
   onNotify: (msg: string) => void;
   onError: (msg: string) => void;
 }) {
-  const allPlans = products.flatMap((p) =>
-    p.plans.map((pl) => ({ id: pl.id, label: `${p.name} — ${pl.name}` }))
-  );
+  const allPlans = products
+    .filter((p) => p.fulfillmentType !== 'manual')
+    .flatMap((p) => p.plans.map((pl) => ({ id: pl.id, label: `${p.name} — ${pl.name}` })));
 
   const [planId, setPlanId] = useState(allPlans[0]?.id || '');
   const [maxSlots, setMaxSlots] = useState('1');

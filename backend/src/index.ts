@@ -67,6 +67,6 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 app.listen(port, () => {
-  console.log(`OTTP backend listening on http://localhost:${port}`);
+  console.log(`SubPasal backend listening on http://localhost:${port}`);
 });
 

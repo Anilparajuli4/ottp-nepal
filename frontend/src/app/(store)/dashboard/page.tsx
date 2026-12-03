@@ -21,7 +21,9 @@ interface Order {
 
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [revealed, setRevealed] = useState<Record<string, unknown>>({});
+  const [revealed, setRevealed] = useState<
+    Record<string, { credentials: Record<string, string | null | undefined>; assignedSlot: number | null; endsAt: string | null }>
+  >({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -59,8 +61,12 @@ export default function DashboardPage() {
     setError('');
     setRevealingId(itemId);
     try {
-      const data = await apiFetch<{ credentials: unknown }>(`/api/orders/items/${itemId}/credentials`);
-      setRevealed((prev) => ({ ...prev, [itemId]: data.credentials }));
+      const data = await apiFetch<{
+        credentials: Record<string, string | null | undefined>;
+        assignedSlot: number | null;
+        endsAt: string | null;
+      }>(`/api/orders/items/${itemId}/credentials`);
+      setRevealed((prev) => ({ ...prev, [itemId]: data }));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to reveal');
     } finally {
@@ -167,9 +173,36 @@ export default function DashboardPage() {
                     )}
                   </div>
                   {Boolean(revealed[item.id]) && (
-                    <pre className="mt-3 overflow-x-auto rounded-lg border border-[#E2E6F5] bg-white p-3 font-mono text-xs text-slate-800">
-                      {JSON.stringify(revealed[item.id], null, 2)}
-                    </pre>
+                    <div className="mt-3 grid gap-2 rounded-lg border border-[#E2E6F5] bg-white p-3 text-xs sm:grid-cols-2">
+                      {Object.entries(revealed[item.id].credentials)
+                        .filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== '')
+                        .map(([key, val]) => (
+                          <div key={key}>
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                              {key.replace(/([A-Z])/g, ' $1')}
+                            </span>
+                            <p className="font-mono font-semibold text-[#172554] break-all">{String(val)}</p>
+                          </div>
+                        ))}
+                      {revealed[item.id].assignedSlot && (
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                            Assigned Slot / Profile
+                          </span>
+                          <p className="font-mono font-semibold text-[#172554]">#{revealed[item.id].assignedSlot}</p>
+                        </div>
+                      )}
+                      {revealed[item.id].endsAt && (
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                            Valid Until
+                          </span>
+                          <p className="font-mono font-semibold text-[#172554]">
+                            {new Date(revealed[item.id].endsAt!).toLocaleDateString()}
+                          </p>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}

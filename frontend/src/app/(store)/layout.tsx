@@ -8,14 +8,12 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       <CartProvider>
         <header className="sticky top-0 z-40 border-b border-[#E2E6F5] bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3F51A8] text-xs font-bold tracking-tight text-white shadow-xs">
-                OT
-              </span>
-              <span className="text-sm font-bold tracking-tight text-[#172554]">OTTP Nepal</span>
-              <span className="rounded-md bg-[#8B5CF6]/10 px-2 py-0.5 text-[10px] font-semibold text-[#8B5CF6]">
-                NPR
-              </span>
+            <Link href="/" className="flex items-center">
+              <img
+                src="/images/logo.png"
+                alt="SubPasal"
+                className="h-9 w-auto object-contain"
+              />
             </Link>
 
             <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -36,12 +34,11 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         <footer className="mt-20 border-t border-[#E2E6F5] bg-white">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-6">
             <div>
-              <div className="flex items-center gap-2 font-bold text-[#172554]">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#172554] text-[10px] font-bold text-white">
-                  OT
-                </span>
-                OTTP Nepal
-              </div>
+              <img
+                src="/images/logo.png"
+                alt="SubPasal"
+                className="h-8 w-auto object-contain"
+              />
               <p className="mt-2.5 max-w-xs text-xs leading-relaxed text-slate-500">
                 Verified digital subscriptions, AI tools, and software licenses billed in NPR with QR &amp; wallet checkout.
               </p>
@@ -68,7 +65,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
           <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">
-            © {new Date().getFullYear()} OTTP Nepal.
+            © {new Date().getFullYear()} SubPasal.
           </div>
         </footer>
       </CartProvider>

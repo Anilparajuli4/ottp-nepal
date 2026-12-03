@@ -32,6 +32,7 @@ interface OverviewData {
 
 interface PendingPayment {
   id: string;
+  gateway: string;
   gatewayRefId: string;
   receiptUrl: string | null;
   amountPaisa: number;
@@ -51,6 +52,7 @@ interface AdminOrder {
   user: { email: string; phone: string | null };
   items: Array<{
     id: string;
+    planId: string;
     customerTargetEmail: string | null;
     startsAt: string | null;
     plan: { name: string; product: { name: string; fulfillmentType: string } };
@@ -92,6 +94,9 @@ export default function AdminPage() {
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [manualNotes, setManualNotes] = useState<Record<string, string>>({});
+  const [itemCreds, setItemCreds] = useState<
+    Record<string, { email: string; password: string; pin: string; maxSlots: string }>
+  >({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -159,15 +164,30 @@ export default function AdminPage() {
     }
   }
 
-  async function fulfillManual(itemId: string) {
+  async function fulfillManual(itemId: string, opts?: { useStock?: boolean; isAccount?: boolean }) {
     setError('');
+    const creds = itemCreds[itemId];
+    if (opts?.isAccount && !opts.useStock && (!creds?.email?.trim() || !creds?.password?.trim())) {
+      setError('Enter both account email and password, or click Use Stock.');
+      return;
+    }
     setBusyKey(`fulfill:${itemId}`);
     try {
+      const body = opts?.useStock
+        ? { useStock: true }
+        : opts?.isAccount
+          ? {
+              email: creds?.email?.trim(),
+              password: creds?.password?.trim(),
+              pin: creds?.pin?.trim() || undefined,
+              maxSlots: Number(creds?.maxSlots) || 1,
+            }
+          : { adminNote: manualNotes[itemId] || '' };
       await apiFetch(`/api/admin/orders/items/${itemId}/fulfill-manual`, {
         method: 'POST',
-        body: JSON.stringify({ adminNote: manualNotes[itemId] || '' }),
+        body: JSON.stringify(body),
       });
-      setMessage('Manual subscription activated.');
+      setMessage(opts?.isAccount || opts?.useStock ? 'Credentials encrypted & delivered.' : 'Manual subscription activated.');
       await loadAll();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Fulfillment failed');
@@ -203,14 +223,15 @@ export default function AdminPage() {
       {/* #172554 Midnight Navy Sidebar */}
       <aside className="flex w-full flex-col justify-between bg-[#172554] p-4 text-slate-200 md:w-60 md:shrink-0">
         <div>
-          <div className="flex items-center gap-2.5 border-b border-white/10 pb-4">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8B5CF6] text-xs font-bold text-white shadow-xs">
-              OT
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-white">OTTP Console</p>
-              <p className="text-[11px] text-indigo-200">Nepal Operations</p>
+          <div className="border-b border-white/10 pb-4">
+            <div className="inline-flex rounded-lg bg-white px-2.5 py-1.5 shadow-xs">
+              <img
+                src="/images/logo.png"
+                alt="SubPasal"
+                className="h-7 w-auto object-contain"
+              />
             </div>
+            <p className="mt-2 text-[11px] font-medium text-indigo-200">Admin Console · Nepal</p>
           </div>
 
           <nav className="mt-4 flex gap-1 overflow-x-auto md:flex-col">
@@ -355,7 +376,12 @@ export default function AdminPage() {
                   payments.map((p) => (
                     <div key={p.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-1 text-xs">
-                        <p className="font-mono text-sm font-bold text-indigo-700">{p.order.remarksCode}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-mono text-sm font-bold text-indigo-700">{p.order.remarksCode}</p>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700">
+                            {p.gateway.replace(/_/g, ' ')}
+                          </span>
+                        </div>
                         <p className="font-mono font-semibold tabular-nums text-slate-900">
                           {formatNpr(p.amountPaisa)} <span className="font-normal text-slate-400">· Ref: {p.gatewayRefId}</span>
                         </p>
@@ -403,36 +429,92 @@ export default function AdminPage() {
                       <StatusBadge status={ord.status} />
                     </div>
                     <div className="mt-3 space-y-2">
-                      {ord.items.map((item) => (
-                        <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs">
-                          <div>
-                            <span className="font-medium text-slate-800">
-                              {item.plan.product.name} — {item.plan.name}
-                            </span>
-                            {item.customerTargetEmail && (
-                              <span className="ml-2 font-mono text-indigo-600">({item.customerTargetEmail})</span>
+                      {ord.items.map((item) => {
+                        const isManual = item.plan.product.fulfillmentType === 'manual';
+                        const stockSlots = products
+                          .flatMap((pr) => pr.plans)
+                          .find((pl) => pl.id === item.planId)?.availableSlots ?? 0;
+                        const creds = itemCreds[item.id] || { email: '', password: '', pin: '', maxSlots: '1' };
+                        return (
+                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs">
+                            <div>
+                              <span className="font-medium text-slate-800">
+                                {item.plan.product.name} — {item.plan.name}
+                              </span>
+                              {item.customerTargetEmail && (
+                                <span className="ml-2 font-mono text-indigo-600">({item.customerTargetEmail})</span>
+                              )}
+                            </div>
+                            {!item.startsAt && ord.status === 'paid_pending_stock' && (
+                              isManual ? (
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    placeholder="Activation note..."
+                                    value={manualNotes[item.id] || ''}
+                                    onChange={(e) => setManualNotes({ ...manualNotes, [item.id]: e.target.value })}
+                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
+                                  />
+                                  <button
+                                    onClick={() => fulfillManual(item.id)}
+                                    disabled={busyKey === `fulfill:${item.id}`}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                                  >
+                                    {busyKey === `fulfill:${item.id}` && <Spinner className="h-3 w-3" />}
+                                    {busyKey === `fulfill:${item.id}` ? 'Saving...' : 'Mark Fulfilled'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {stockSlots > 0 && (
+                                    <button
+                                      onClick={() => fulfillManual(item.id, { useStock: true, isAccount: true })}
+                                      disabled={busyKey === `fulfill:${item.id}`}
+                                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                    >
+                                      {busyKey === `fulfill:${item.id}` && <Spinner className="h-3 w-3" />}
+                                      Use Stock ({stockSlots} left)
+                                    </button>
+                                  )}
+                                  <input
+                                    placeholder="Account email"
+                                    value={creds.email}
+                                    onChange={(e) => setItemCreds({ ...itemCreds, [item.id]: { ...creds, email: e.target.value } })}
+                                    className="w-40 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                                  />
+                                  <input
+                                    placeholder="Password"
+                                    value={creds.password}
+                                    onChange={(e) => setItemCreds({ ...itemCreds, [item.id]: { ...creds, password: e.target.value } })}
+                                    className="w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                                  />
+                                  <input
+                                    placeholder="PIN (opt)"
+                                    value={creds.pin}
+                                    onChange={(e) => setItemCreds({ ...itemCreds, [item.id]: { ...creds, pin: e.target.value } })}
+                                    className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                                  />
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    title="Max slots (1 private, 4-5 shared)"
+                                    value={creds.maxSlots}
+                                    onChange={(e) => setItemCreds({ ...itemCreds, [item.id]: { ...creds, maxSlots: e.target.value } })}
+                                    className="w-14 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                                  />
+                                  <button
+                                    onClick={() => fulfillManual(item.id, { isAccount: true })}
+                                    disabled={busyKey === `fulfill:${item.id}`}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#3F51A8] px-3 py-1 font-semibold text-white hover:bg-[#334391] disabled:opacity-60"
+                                  >
+                                    {busyKey === `fulfill:${item.id}` && <Spinner className="h-3 w-3" />}
+                                    {busyKey === `fulfill:${item.id}` ? 'Sending...' : 'Send Credentials'}
+                                  </button>
+                                </div>
+                              )
                             )}
                           </div>
-                          {!item.startsAt && ord.status === 'paid_pending_stock' && (
-                            <div className="flex items-center gap-2">
-                              <input
-                                placeholder="Activation note..."
-                                value={manualNotes[item.id] || ''}
-                                onChange={(e) => setManualNotes({ ...manualNotes, [item.id]: e.target.value })}
-                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
-                              />
-                              <button
-                                onClick={() => fulfillManual(item.id)}
-                                disabled={busyKey === `fulfill:${item.id}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-                              >
-                                {busyKey === `fulfill:${item.id}` && <Spinner className="h-3 w-3" />}
-                                {busyKey === `fulfill:${item.id}` ? 'Saving...' : 'Mark Fulfilled'}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ))}

@@ -80,6 +80,20 @@ export function BuyNowModal({
                 {formatNpr(target.plan.pricePaisa)}
               </span>
             </div>
+            {target.product.description && (
+              <ul className="space-y-1 rounded-xl border border-[#E2E6F5] bg-white p-3 text-xs text-slate-600">
+                {target.product.description
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                  .map((line) => (
+                    <li key={line} className="flex items-start gap-1.5">
+                      <span className="text-[#8B5CF6]">✓</span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+              </ul>
+            )}
             {target.product.fulfillmentType === 'manual' && (
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700">

@@ -20,6 +20,7 @@ export interface AdminProduct {
   slug: string;
   category: string;
   fulfillmentType: 'key' | 'account_slot' | 'manual';
+  description: string | null;
   imageUrl: string | null;
   isActive: boolean;
   plans: AdminPlan[];
@@ -58,6 +59,7 @@ export function AdminProductsTab({
   const [slug, setSlug] = useState('');
   const [category, setCategory] = useState('Streaming');
   const [fulfillmentType, setFulfillmentType] = useState<'key' | 'account_slot' | 'manual'>('account_slot');
+  const [description, setDescription] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const imagePreview = useFilePreview(image);
 
@@ -78,6 +80,7 @@ export function AdminProductsTab({
     name: '',
     category: '',
     fulfillmentType: 'account_slot' as 'key' | 'account_slot' | 'manual',
+    description: '',
     isActive: true,
     currentImageUrl: null as string | null,
   });
@@ -139,6 +142,7 @@ export function AdminProductsTab({
       form.append('slug', (slug || name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
       form.append('category', category.trim());
       form.append('fulfillmentType', fulfillmentType);
+      if (description.trim()) form.append('description', description.trim());
       form.append(
         'plansJson',
         JSON.stringify([
@@ -181,6 +185,7 @@ export function AdminProductsTab({
       await apiFetch('/api/admin/products', { method: 'POST', body: form });
       setName('');
       setSlug('');
+      setDescription('');
       setImage(null);
       if (createFileRef.current) createFileRef.current.value = '';
       setStockEmail('');
@@ -207,6 +212,7 @@ export function AdminProductsTab({
       form.append('name', editProd.name.trim());
       form.append('category', editProd.category.trim());
       form.append('fulfillmentType', editProd.fulfillmentType);
+      form.append('description', editProd.description);
       form.append('isActive', String(editProd.isActive));
       if (editImage) form.append('image', editImage);
 
@@ -330,6 +336,16 @@ export function AdminProductsTab({
             <label className={labelCls}>Supplier Cost (NPR)</label>
             <input type="number" value={costRs} onChange={(e) => setCostRs(e.target.value)} className={inputCls} />
           </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className={labelCls}>Details / Features (optional, one per line)</label>
+            <textarea
+              rows={2}
+              placeholder="No Watermark&#10;Full HD & 4K Export"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={inputCls}
+            />
+          </div>
         </div>
 
         {/* Optional Initial Stock while creating product */}
@@ -436,6 +452,13 @@ export function AdminProductsTab({
                   <input type="checkbox" checked={editProd.isActive} onChange={(e) => setEditProd({ ...editProd, isActive: e.target.checked })} />
                   Visible in catalog
                 </label>
+                <textarea
+                  rows={2}
+                  placeholder="Details / Features (one per line)"
+                  value={editProd.description}
+                  onChange={(e) => setEditProd({ ...editProd, description: e.target.value })}
+                  className={`${inputCls} sm:col-span-4`}
+                />
                 <div className="flex items-center gap-3 sm:col-span-2">
                   {(editImagePreview || editProd.currentImageUrl) && (
                     <img
@@ -464,7 +487,7 @@ export function AdminProductsTab({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {p.imageUrl && <img src={p.imageUrl} alt={p.name} className="h-12 w-16 rounded-lg border border-slate-200 object-cover" />}
+                  {p.imageUrl && <img src={p.imageUrl} alt={p.name} className="h-12 w-16 rounded-lg border border-slate-200 bg-[#F8F9FF] p-1 object-contain" />}
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-slate-900">{p.name}</h3>
@@ -490,6 +513,7 @@ export function AdminProductsTab({
                         name: p.name,
                         category: p.category,
                         fulfillmentType: p.fulfillmentType,
+                        description: p.description || '',
                         isActive: p.isActive,
                         currentImageUrl: p.imageUrl,
                       });

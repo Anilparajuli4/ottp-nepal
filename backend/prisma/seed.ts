@@ -6,68 +6,88 @@ const prisma = new PrismaClient();
 
 const PRODUCTS = [
   {
-    name: 'Netflix 4K UHD',
-    slug: 'netflix-4k',
-    category: 'Streaming',
+    name: 'CapCut Pro',
+    slug: 'capcut-pro',
+    category: 'Video Editing',
     fulfillmentType: 'account_slot' as const,
-    imageUrl: '/images/netflix-4k.jpg',
+    imageUrl: '/images/capcut-pro.png',
+    description: [
+      'Premium Video Editing',
+      'No Watermark',
+      'Pro Effects & Filters',
+      'Premium Templates',
+      'Trending Transitions',
+      'Full HD & 4K Export',
+      'Perfect for Reels & Shorts',
+      'ID & Password Provided (Password Changeable)',
+    ].join('\n'),
     plans: [
-      { name: '1 Month (1 Profile)', durationDays: 30, pricePaisa: 45000, costPaisa: 30000 },
-      { name: '3 Months (1 Profile)', durationDays: 90, pricePaisa: 125000, costPaisa: 85000 },
-      { name: '1 Month (Private 5-Screen)', durationDays: 30, pricePaisa: 185000, costPaisa: 145000 },
+      { name: '1 Month', durationDays: 30, pricePaisa: 70000, costPaisa: 0 },
     ],
   },
   {
-    name: 'ChatGPT Plus',
-    slug: 'chatgpt-plus',
-    category: 'AI Tools',
-    fulfillmentType: 'manual' as const,
-    imageUrl: '/images/chatgpt-plus.jpg',
-    plans: [
-      { name: '1 Month (Own Email)', durationDays: 30, pricePaisa: 295000, costPaisa: 265000 },
-      { name: '1 Month (Shared)', durationDays: 30, pricePaisa: 85000, costPaisa: 50000 },
-    ],
-  },
-  {
-    name: 'Amazon Prime Video',
-    slug: 'amazon-prime',
-    category: 'Streaming',
+    name: 'Zoom Pro',
+    slug: 'zoom-pro',
+    category: 'Meetings & Productivity',
     fulfillmentType: 'account_slot' as const,
-    imageUrl: '/images/amazon-prime.jpg',
+    imageUrl: '/images/zoom-pro.jpg',
+    description: [
+      'HD Video Meetings',
+      'Up to 100 Participants',
+      '10 GB Cloud Storage',
+      'Cloud Recording',
+      'Extended Meeting Duration',
+      'Premium Meeting Features',
+    ].join('\n'),
     plans: [
-      { name: '1 Month (1 Screen)', durationDays: 30, pricePaisa: 25000, costPaisa: 15000 },
-      { name: '6 Months (Private)', durationDays: 180, pricePaisa: 140000, costPaisa: 95000 },
+      { name: '1 Month (28 Days)', durationDays: 28, pricePaisa: 60000, costPaisa: 0 },
     ],
   },
   {
-    name: 'Spotify Premium',
-    slug: 'spotify-premium',
+    name: 'Apple Music',
+    slug: 'apple-music',
     category: 'Music',
     fulfillmentType: 'manual' as const,
-    imageUrl: '/images/spotify-premium.jpg',
+    imageUrl: '/images/apple-music.png',
+    description: [
+      'Validity: 6 Months · Full Warranty*',
+      'Activated on Your Email',
+      'Ad-free Listening',
+      'Personalized Playlists',
+      'High-Quality Streaming',
+      'Offline Mode',
+      'Collaborative Playlists',
+    ].join('\n'),
     plans: [
-      { name: '3 Months (Individual)', durationDays: 90, pricePaisa: 75000, costPaisa: 50000 },
-      { name: '1 Year (Individual)', durationDays: 365, pricePaisa: 240000, costPaisa: 170000 },
+      { name: '6 Months', durationDays: 180, pricePaisa: 69900, costPaisa: 0 },
     ],
   },
   {
-    name: 'Canva Pro',
-    slug: 'canva-pro',
+    name: 'Adobe Creative Cloud Pro',
+    slug: 'adobe-creative-cloud-pro',
     category: 'Design & Software',
     fulfillmentType: 'manual' as const,
-    imageUrl: '/images/canva-pro.jpg',
+    imageUrl: '/images/adobe-creative-cloud.png',
+    description: [
+      '50+ Adobe Apps (Photoshop, Illustrator, Premiere Pro, After Effects & More)',
+      'Official License · Activated on Your Personal Email',
+      '1TB Cloud Storage*',
+      '4000 AI Generative Fill Credits',
+      'Bonus: Adobe Stock Access (Images & Vectors)',
+    ].join('\n'),
     plans: [
-      { name: '1 Year (Edu/Team Invite)', durationDays: 365, pricePaisa: 55000, costPaisa: 20000 },
+      { name: '4 Months', durationDays: 120, pricePaisa: 89900, costPaisa: 0 },
     ],
   },
   {
-    name: 'Microsoft 365 + 1TB OneDrive',
-    slug: 'microsoft-365',
-    category: 'Design & Software',
-    fulfillmentType: 'key' as const,
-    imageUrl: '/images/microsoft-365.jpg',
+    name: 'Prime Video',
+    slug: 'prime-video',
+    category: 'Streaming',
+    fulfillmentType: 'account_slot' as const,
+    imageUrl: '/images/prime-video.png',
+    description: null,
     plans: [
-      { name: '1 Year License Key', durationDays: 365, pricePaisa: 195000, costPaisa: 135000 },
+      { name: '1 Month', durationDays: 30, pricePaisa: 15000, costPaisa: 0 },
     ],
   },
 ];
@@ -85,28 +105,64 @@ async function main() {
     },
   });
 
+  const keepSlugs = PRODUCTS.map((p) => p.slug);
+
+  // Remove any orders tied to old removed products so foreign keys never block cleanup
+  await prisma.order.deleteMany({
+    where: {
+      items: {
+        some: {
+          plan: { product: { slug: { notIn: keepSlugs } } },
+        },
+      },
+    },
+  });
+
+  // Remove all previous products
+  await prisma.product.deleteMany({
+    where: { slug: { notIn: keepSlugs } },
+  });
+
   for (const p of PRODUCTS) {
-    const existing = await prisma.product.findUnique({ where: { slug: p.slug } });
+    const existing = await prisma.product.findUnique({
+      where: { slug: p.slug },
+      include: { plans: true },
+    });
+
     if (existing) {
       await prisma.product.update({
         where: { id: existing.id },
-        data: { imageUrl: p.imageUrl },
+        data: {
+          name: p.name,
+          category: p.category,
+          fulfillmentType: p.fulfillmentType,
+          description: p.description,
+          imageUrl: p.imageUrl,
+          isActive: true,
+        },
       });
+      if (existing.plans.length === 0) {
+        await prisma.plan.createMany({
+          data: p.plans.map((pl) => ({ ...pl, productId: existing.id })),
+        });
+      }
       continue;
     }
+
     await prisma.product.create({
       data: {
         name: p.name,
         slug: p.slug,
         category: p.category,
         fulfillmentType: p.fulfillmentType,
+        description: p.description,
         imageUrl: p.imageUrl,
         plans: { create: p.plans },
       },
     });
   }
 
-  console.log('Seeded products with images and admin@ottp.np');
+  console.log('Seeded 5 products (CapCut Pro, Zoom Pro, Apple Music, Adobe Creative Cloud Pro, Prime Video) + admin@ottp.np');
 }
 
 main()

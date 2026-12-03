@@ -89,8 +89,8 @@ router.post('/prepare-qr', async (req, res) => {
     const { totalPaisa, normalizedItems } = await resolveOrderItems(
       req.body as { planId?: string; customerTargetEmail?: string; items?: OrderInputItem[] }
     );
-    const remarksCode = `OTTP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-    const { qrImageUrl, qrMode, qrLabel } = await generateOrderQr(totalPaisa, remarksCode);
+    const remarksCode = `SP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const { qrImageUrl, qrMode, qrLabel, qrOptions } = await generateOrderQr(totalPaisa, remarksCode);
 
     res.json({
       order: { remarksCode, totalPaisa },
@@ -98,6 +98,7 @@ router.post('/prepare-qr', async (req, res) => {
       qrImageUrl,
       qrMode,
       qrLabel,
+      qrOptions,
     });
   } catch (err: unknown) {
     if (err instanceof HttpError) {
@@ -109,11 +110,13 @@ router.post('/prepare-qr', async (req, res) => {
 
 // Step 2: Create order + payment ONLY when customer submits Transaction ID & screenshot
 router.post('/submit', upload.single('receipt'), async (req, res) => {
-  const { gatewayRefId, remarksCode, itemsJson } = req.body as {
+  const { gatewayRefId, remarksCode, itemsJson, gateway } = req.body as {
     gatewayRefId?: string;
     remarksCode?: string;
     itemsJson?: string;
+    gateway?: string;
   };
+  const validGateway = gateway === 'khalti' || gateway === 'esewa' ? gateway : 'manual_qr';
 
   if (!gatewayRefId?.trim()) {
     return res.status(400).json({ error: 'Transaction / Reference ID is required' });
@@ -155,7 +158,7 @@ router.post('/submit', upload.single('receipt'), async (req, res) => {
   const finalRemarksCode =
     requestedCode && !codeExists
       ? requestedCode
-      : `OTTP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      : `SP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
   try {
     const order = await prisma.order.create({
@@ -167,7 +170,7 @@ router.post('/submit', upload.single('receipt'), async (req, res) => {
         items: { create: resolved.orderItemsData },
         payments: {
           create: {
-            gateway: 'manual_qr',
+            gateway: validGateway,
             gatewayRefId: gatewayRefId.trim(),
             receiptUrl,
             amountPaisa: resolved.totalPaisa,

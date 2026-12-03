@@ -41,7 +41,7 @@ export default function StorePage() {
               <span className="text-[#3F51A8]">billed in NPR.</span>
             </h1>
             <p className="mt-4 text-base leading-relaxed text-slate-600">
-              Buy Netflix, Amazon Prime, ChatGPT Plus, Spotify, Canva Pro, and Microsoft 365 without an international dollar card. Pay via QR, eSewa, or Khalti.
+              Buy CapCut Pro, Zoom Pro, Apple Music, Adobe Creative Cloud, and Prime Video without an international dollar card. Pay via QR, eSewa, or Khalti.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -122,7 +122,7 @@ export default function StorePage() {
         {featured && featured.plans[0] && (
           <div className="rounded-2xl border border-[#E2E6F5] bg-white p-6 shadow-2xs">
             <div className="grid items-center gap-8 md:grid-cols-2">
-              <div className="h-72 w-full overflow-hidden rounded-xl border border-[#E2E6F5] bg-slate-900 sm:h-80">
+              <div className="h-72 w-full overflow-hidden rounded-xl border border-[#E2E6F5] bg-[#F8F9FF] sm:h-80">
                 <BrandBanner product={featured} />
               </div>
               <div>
@@ -139,9 +139,18 @@ export default function StorePage() {
                   </span>
                 </p>
                 <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
-                  <li>• Unique remarks code tracking on every QR order</li>
-                  <li>• Works on Nepal networks with no VPN required</li>
-                  <li>• {featured.plans[0].durationDays}-day coverage &amp; support</li>
+                  {featured.description ? (
+                    featured.description
+                      .split('\n')
+                      .map((line) => line.trim())
+                      .filter(Boolean)
+                      .map((line) => <li key={line}>• {line}</li>)
+                  ) : (
+                    <>
+                      <li>• Unique remarks code tracking on every QR order</li>
+                      <li>• {featured.plans[0].durationDays}-day coverage &amp; support</li>
+                    </>
+                  )}
                 </ul>
                 <div className="mt-6 flex flex-wrap gap-2.5">
                   <button

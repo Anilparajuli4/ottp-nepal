@@ -17,6 +17,7 @@ export interface Product {
   slug: string;
   category: string;
   fulfillmentType: 'key' | 'account_slot' | 'manual';
+  description?: string | null;
   imageUrl: string | null;
   plans: Plan[];
 }
@@ -36,7 +37,7 @@ export function BrandBanner({ product }: { product: Product }) {
       <img
         src={product.imageUrl}
         alt={product.name}
-        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-[1.04]"
       />
     );
   }
@@ -73,7 +74,7 @@ export function ProductCard({
   return (
     <div className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E6F5] bg-white shadow-2xs transition hover:border-[#8B5CF6]/50 hover:shadow-md">
       <div>
-        <div className="h-64 w-full overflow-hidden border-b border-[#E2E6F5] bg-slate-900">
+        <div className="h-56 w-full overflow-hidden border-b border-[#E2E6F5] bg-[#F8F9FF]">
           <BrandBanner product={product} />
         </div>
 
@@ -91,6 +92,20 @@ export function ProductCard({
                 / {plan.durationDays} days
               </span>
             </p>
+          )}
+          {product.description && (
+            <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-[11px] leading-snug text-slate-600">
+              {product.description
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((line) => (
+                  <li key={line} className="flex items-start gap-1.5">
+                    <span className="mt-0.5 text-[#8B5CF6]">✓</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+            </ul>
           )}
         </div>
       </div>

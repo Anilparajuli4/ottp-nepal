@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'OTTP Backoffice — Admin Console',
+  title: 'SubPasal — Admin Console',
   robots: { index: false, follow: false },
 };
 
