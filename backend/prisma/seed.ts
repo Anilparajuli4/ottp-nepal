@@ -90,6 +90,58 @@ const PRODUCTS = [
       { name: '1 Month', durationDays: 30, pricePaisa: 15000, costPaisa: 0 },
     ],
   },
+  {
+    name: 'Replit Core',
+    slug: 'replit-core',
+    category: 'Developer Tools',
+    fulfillmentType: 'account_slot' as const,
+    imageUrl: '/images/replit-core.png',
+    description: [
+      'Built for Developers, Students & Indie Hackers',
+      '1 Month Access',
+      'Full Replit Core Features',
+      'Advanced AI Coding Assistance',
+      'Faster & More Powerful Workspace',
+      'Deploy & Host Projects Easily',
+      'Private Repls & Cloud Storage',
+      'Priority Access to New Features',
+      'Smooth Performance & Zero Setup Hassle',
+    ].join('\n'),
+    plans: [
+      { name: '1 Month Access', durationDays: 30, pricePaisa: 95000, costPaisa: 0 },
+    ],
+  },
+  {
+    name: 'Surfshark VPN',
+    slug: 'surfshark-vpn',
+    category: 'Security & VPN',
+    fulfillmentType: 'account_slot' as const,
+    imageUrl: '/images/surfshark-vpn.png',
+    description: [
+      '2 Months Validity',
+      'Log in via Code',
+    ].join('\n'),
+    plans: [
+      { name: '2 Months', durationDays: 60, pricePaisa: 37500, costPaisa: 0 },
+    ],
+  },
+  {
+    name: 'ChatGPT Plus',
+    slug: 'chatgpt-plus',
+    category: 'AI Tools',
+    fulfillmentType: 'manual' as const,
+    imageUrl: '/images/chatgpt-plus.png',
+    description: [
+      'Validity: 1 Month',
+      'Access: On Your Email',
+      '25-Day Warranty (Replacement Guaranteed)',
+      'Stable Account · Instant Setup',
+      'Bulk Orders Welcome (High-Volume Discounts)',
+    ].join('\n'),
+    plans: [
+      { name: '1 Month', durationDays: 30, pricePaisa: 200000, costPaisa: 0 },
+    ],
+  },
 ];
 
 async function main() {
@@ -162,7 +214,7 @@ async function main() {
     });
   }
 
-  console.log('Seeded 5 products (CapCut Pro, Zoom Pro, Apple Music, Adobe Creative Cloud Pro, Prime Video) + admin@ottp.np');
+  console.log('Seeded 8 products + admin@ottp.np');
 }
 
 main()

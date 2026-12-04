@@ -41,7 +41,7 @@ export default function StorePage() {
               <span className="text-[#3F51A8]">billed in NPR.</span>
             </h1>
             <p className="mt-4 text-base leading-relaxed text-slate-600">
-              Buy CapCut Pro, Zoom Pro, Apple Music, Adobe Creative Cloud, and Prime Video without an international dollar card. Pay via QR, eSewa, or Khalti.
+              Buy ChatGPT Plus, CapCut Pro, Adobe Creative Cloud, Replit Core, Zoom Pro, Surfshark VPN, Apple Music, and Prime Video without an international dollar card. Pay via Khalti or eSewa QR.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -100,11 +100,10 @@ export default function StorePage() {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeCategory === cat
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${activeCategory === cat
                     ? 'bg-[#3F51A8] text-white'
                     : 'border border-[#E2E6F5] bg-white text-slate-600 hover:bg-[#F8F9FF]'
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -180,19 +179,20 @@ export default function StorePage() {
 
             {products.length > 1 && (
               <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[#E2E6F5] pt-4">
-                {products.slice(0, 6).map((p, i) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setFeaturedIdx(i)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                      i === featuredIdx
-                        ? 'bg-[#3F51A8] text-white'
-                        : 'bg-[#F8F9FF] text-slate-700 hover:bg-[#E2E6F5]'
-                    }`}
-                  >
-                    {p.name}
-                  </button>
-                ))}
+                  {
+                    products.map((p, i) => (
+                      <button
+                        key={p.id}
+                        onClick={() => setFeaturedIdx(i)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${i === featuredIdx
+                            ? 'bg-[#3F51A8] text-white'
+                            : 'bg-[#F8F9FF] text-slate-700 hover:bg-[#E2E6F5]'
+                          }`}
+                      >
+                        {p.name}
+                      </button>
+                    ))
+                  }
               </div>
             )}
           </div>
