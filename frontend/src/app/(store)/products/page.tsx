@@ -51,10 +51,10 @@ export default function ProductsPage() {
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 category === cat
-                  ? 'bg-[#3F51A8] text-white'
-                  : 'bg-[#F8F9FF] text-[#172554] hover:bg-[#E2E6F5]'
+                  ? 'bg-[#0B5CFF] text-white shadow-xs'
+                  : 'bg-[#F5F7FF] text-[#0F172A] hover:bg-[#E2E8F8]'
               }`}
             >
               {cat}

@@ -1,4 +1,10 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+export const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '9779827497253';
+
+export function getWhatsAppUrl(message: string): string {
+  const digits = WHATSAPP_NUMBER.replace(/\D/g, '');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;

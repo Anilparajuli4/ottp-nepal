@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { apiFetch, formatNpr, getToken } from '@/lib/api';
+import { apiFetch, formatNpr, getToken, getWhatsAppUrl } from '@/lib/api';
 import { Plan, Product } from '@/components/ProductCard';
 import { CreatedQrOrder, QrPaymentForm } from '@/components/QrPaymentForm';
 import { Spinner } from '@/components/Spinner';
@@ -117,6 +117,16 @@ export function BuyNowModal({
               {creating && <Spinner />}
               {creating ? 'Creating Order...' : 'Continue to QR Payment'}
             </button>
+            <a
+              href={getWhatsAppUrl(
+                `Hi SubPasal, I want to buy ${target.product.name} (${target.plan.name} - ${formatNpr(target.plan.pricePaisa)}).`
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-full rounded-lg border border-emerald-200 bg-emerald-50 py-2 text-center text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+            >
+              Or message on WhatsApp to order
+            </a>
           </div>
         ) : (
           <div className="mt-4">

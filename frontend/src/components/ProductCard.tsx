@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { formatNpr } from '@/lib/api';
+import { formatNpr, getWhatsAppUrl } from '@/lib/api';
 import { useCart } from '@/components/CartContext';
 
 export interface Plan {
@@ -22,33 +22,70 @@ export interface Product {
   plans: Plan[];
 }
 
-const BRAND_TONE: Record<string, { bg: string; fg: string; code: string }> = {
-  'netflix-4k': { bg: 'bg-[#141414]', fg: 'text-[#E50914]', code: 'NETFLIX' },
-  'chatgpt-plus': { bg: 'bg-[#0f172a]', fg: 'text-[#10a37f]', code: 'OpenAI' },
-  'amazon-prime': { bg: 'bg-[#002855]', fg: 'text-[#38bdf8]', code: 'prime video' },
-  'spotify-premium': { bg: 'bg-[#121212]', fg: 'text-[#1DB954]', code: 'Spotify' },
-  'canva-pro': { bg: 'bg-[#2e1065]', fg: 'text-[#38bdf8]', code: 'Canva Pro' },
-  'microsoft-365': { bg: 'bg-[#0369a1]', fg: 'text-white', code: 'Microsoft 365' },
+const BRAND_STAGE: Record<string, { stage: string; badge: string; code: string }> = {
+  'capcut-pro': {
+    stage: 'from-slate-900 via-slate-800 to-cyan-950',
+    badge: 'bg-cyan-500/15 text-cyan-700',
+    code: 'CapCut',
+  },
+  'zoom-pro': {
+    stage: 'from-blue-600 via-blue-500 to-sky-400',
+    badge: 'bg-blue-50 text-blue-700',
+    code: 'Zoom',
+  },
+  'apple-music': {
+    stage: 'from-rose-600 via-pink-500 to-red-400',
+    badge: 'bg-rose-50 text-rose-700',
+    code: 'Apple Music',
+  },
+  'adobe-creative-cloud-pro': {
+    stage: 'from-rose-500 via-amber-500 to-indigo-600',
+    badge: 'bg-orange-50 text-orange-700',
+    code: 'Adobe CC',
+  },
+  'prime-video': {
+    stage: 'from-sky-950 via-blue-900 to-cyan-700',
+    badge: 'bg-sky-50 text-sky-700',
+    code: 'Prime Video',
+  },
+  'replit-core': {
+    stage: 'from-orange-600 via-orange-500 to-amber-400',
+    badge: 'bg-orange-50 text-orange-700',
+    code: 'Replit',
+  },
+  'surfshark-vpn': {
+    stage: 'from-teal-700 via-teal-600 to-emerald-400',
+    badge: 'bg-teal-50 text-teal-700',
+    code: 'Surfshark',
+  },
+  'chatgpt-plus': {
+    stage: 'from-emerald-700 via-teal-600 to-emerald-500',
+    badge: 'bg-emerald-50 text-emerald-700',
+    code: 'ChatGPT+',
+  },
 };
 
 export function BrandBanner({ product }: { product: Product }) {
-  if (product.imageUrl) {
-    return (
-      <img
-        src={product.imageUrl}
-        alt={product.name}
-        className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-[1.04]"
-      />
-    );
-  }
-  const tone = BRAND_TONE[product.slug] || {
-    bg: 'bg-indigo-950',
-    fg: 'text-indigo-200',
+  const theme = BRAND_STAGE[product.slug] || {
+    stage: 'from-[#0B5CFF] via-[#3F51A8] to-indigo-600',
+    badge: 'bg-indigo-50 text-indigo-700',
     code: product.name.split(' ').slice(0, 2).join(' '),
   };
+
   return (
-    <div className={`flex h-full w-full items-center justify-center ${tone.bg} px-4`}>
-      <span className={`text-xl font-bold tracking-tight ${tone.fg}`}>{tone.code}</span>
+    <div className={`relative flex h-full w-full items-center justify-center bg-gradient-to-br ${theme.stage} p-5`}>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.22),transparent_55%)]" />
+      {product.imageUrl ? (
+        <div className="relative flex h-32 w-full max-w-[230px] items-center justify-center rounded-2xl bg-white/95 p-4 shadow-md ring-1 ring-black/5 transition duration-300 group-hover:scale-[1.03]">
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            className="max-h-full max-w-full object-contain"
+          />
+        </div>
+      ) : (
+        <span className="relative text-2xl font-bold tracking-tight text-white">{theme.code}</span>
+      )}
     </div>
   );
 }
@@ -64,59 +101,76 @@ export function ProductCard({
   const [selectedPlanId, setSelectedPlanId] = useState(product.plans[0]?.id || '');
   const plan = product.plans.find((p) => p.id === selectedPlanId) || product.plans[0];
 
-  const deliveryLabel =
+  const deliveryBadge =
     product.fulfillmentType === 'manual'
-      ? 'Own Email'
+      ? { label: 'Own Email', cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15' }
       : product.fulfillmentType === 'key'
-        ? 'License Key'
-        : 'Account Slot';
+        ? { label: 'License Key', cls: 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/15' }
+        : { label: 'Account ID', cls: 'bg-sky-50 text-sky-700 ring-1 ring-sky-600/15' };
+
+  const featureLines = product.description
+    ? product.description
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+  const visibleFeatures = featureLines.slice(0, 4);
+  const extraCount = Math.max(0, featureLines.length - visibleFeatures.length);
 
   return (
-    <div className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E6F5] bg-white shadow-2xs transition hover:border-[#8B5CF6]/50 hover:shadow-md">
+    <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#DCE3F7] bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-[#0B5CFF]/40 hover:shadow-lg">
       <div>
-        <div className="h-56 w-full overflow-hidden border-b border-[#E2E6F5] bg-[#F8F9FF]">
+        <div className="h-44 w-full overflow-hidden">
           <BrandBanner product={product} />
         </div>
 
-        <div className="px-4 pt-3.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
+        <div className="px-4 pt-4">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
             <span className="text-slate-500">{product.category}</span>
-            <span className="rounded-md bg-[#8B5CF6]/10 px-2 py-0.5 text-[#8B5CF6]">{deliveryLabel}</span>
+            <span className={`rounded-full px-2.5 py-0.5 ${deliveryBadge.cls}`}>
+              {deliveryBadge.label}
+            </span>
           </div>
 
-          <h3 className="mt-1.5 text-sm font-semibold text-[#172554]">{product.name}</h3>
+          <h3 className="mt-1.5 text-base font-bold tracking-tight text-[#0F172A]">{product.name}</h3>
           {plan && (
-            <p className="mt-1 font-mono text-base font-bold tabular-nums text-[#3F51A8]">
-              {formatNpr(plan.pricePaisa)}
-              <span className="ml-1.5 font-sans text-xs font-normal text-slate-400">
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-xl font-extrabold tabular-nums text-[#0B5CFF]">
+                {formatNpr(plan.pricePaisa)}
+              </span>
+              <span className="text-xs font-medium text-slate-400">
                 / {plan.durationDays} days
               </span>
-            </p>
+            </div>
           )}
-          {product.description && (
-            <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-[11px] leading-snug text-slate-600">
-              {product.description
-                .split('\n')
-                .map((line) => line.trim())
-                .filter(Boolean)
-                .map((line) => (
-                  <li key={line} className="flex items-start gap-1.5">
-                    <span className="mt-0.5 text-[#8B5CF6]">✓</span>
-                    <span>{line}</span>
-                  </li>
-                ))}
+
+          {visibleFeatures.length > 0 && (
+            <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs leading-snug text-slate-600">
+              {visibleFeatures.map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-600">
+                    ✓
+                  </span>
+                  <span>{line}</span>
+                </li>
+              ))}
+              {extraCount > 0 && (
+                <li className="pl-6 text-[11px] font-medium text-[#0B5CFF]">
+                  +{extraCount} more included (click Buy now to view all)
+                </li>
+              )}
             </ul>
           )}
         </div>
       </div>
 
-      <div className="mt-4 space-y-2 px-4 pb-4">
+      <div className="mt-4 space-y-2.5 px-4 pb-4">
         {product.plans.length > 0 && (
           <select
             value={plan?.id || ''}
             onChange={(e) => setSelectedPlanId(e.target.value)}
             aria-label={`Select plan for ${product.name}`}
-            className="w-full rounded-lg border border-[#E2E6F5] bg-[#F8F9FF] px-2.5 py-1.5 text-xs font-medium text-[#172554] focus:border-[#3F51A8] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#DCE3F7] bg-[#F8FAFF] px-3 py-2 text-xs font-semibold text-[#0F172A] focus:border-[#0B5CFF] focus:bg-white focus:outline-none"
           >
             {product.plans.map((pl) => (
               <option key={pl.id} value={pl.id}>
@@ -140,18 +194,31 @@ export function ProductCard({
                 fulfillmentType: product.fulfillmentType,
               });
             }}
-            className="rounded-lg border border-[#E2E6F5] bg-white py-2 text-xs font-semibold text-[#172554] transition hover:bg-[#F8F9FF] hover:text-[#3F51A8] disabled:opacity-40"
+            className="rounded-xl border border-[#DCE3F7] bg-white py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#0B5CFF]/40 hover:bg-[#F4F8FF] hover:text-[#0B5CFF] disabled:opacity-40"
           >
             Add to cart
           </button>
           <button
             disabled={!plan}
             onClick={() => plan && onBuyNow(product, plan)}
-            className="rounded-lg bg-[#3F51A8] py-2 text-xs font-semibold text-white transition hover:bg-[#334391] disabled:opacity-40"
+            className="rounded-xl bg-gradient-to-r from-[#0B5CFF] to-[#3F51A8] py-2.5 text-xs font-semibold text-white shadow-xs transition hover:from-[#094AD4] hover:to-[#334391] disabled:opacity-40"
           >
             Buy now
           </button>
         </div>
+
+        {plan && (
+          <a
+            href={getWhatsAppUrl(
+              `Hi SubPasal, I want to buy ${product.name} (${plan.name} - ${formatNpr(plan.pricePaisa)}).`
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+          >
+            <span>Order via WhatsApp</span>
+          </a>
+        )}
       </div>
     </div>
   );
