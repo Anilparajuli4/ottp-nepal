@@ -85,6 +85,7 @@ export function BrandBanner({ product }: { product: Product }) {
           <img
             src={product.imageUrl}
             alt={product.name}
+            decoding="async"
             className="max-h-full max-w-full object-contain"
           />
         </div>

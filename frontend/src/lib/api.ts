@@ -40,3 +40,17 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (!res.ok) throw new Error(data.error || res.statusText || 'Request failed');
   return data as T;
 }
+
+export async function fetchServerCatalog<T>(): Promise<T[]> {
+  try {
+    const res = await fetch(`${API_URL}/api/catalog/products`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { products?: T[] };
+    return Array.isArray(data.products) ? data.products : [];
+  } catch {
+    return [];
+  }
+}

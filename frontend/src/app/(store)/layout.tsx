@@ -14,6 +14,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               <img
                 src="/images/logo.png"
                 alt="SubPasal"
+                fetchPriority="high"
                 className="h-11 w-auto object-contain sm:h-12"
               />
             </Link>
