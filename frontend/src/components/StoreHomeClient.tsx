@@ -33,7 +33,7 @@ export function StoreHomeClient({ initialProducts }: { initialProducts: Product[
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h1 className="text-lg font-bold tracking-tight text-[#0F172A] sm:text-2xl">
-              Digital subscriptions in Nepal
+              SubPasal — Digital subscriptions in Nepal
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
               Pay in NPR with Khalti or eSewa QR — fast delivery &amp; full warranty.

@@ -1,16 +1,72 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
+import { SITE_URL } from '@/lib/api';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
+const titleDefault = 'SubPasal — Digital Subscriptions & Software in Nepal (NPR)';
+const descriptionDefault =
+  'SubPasal is Nepal’s digital subscription marketplace. Buy Netflix 4K, ChatGPT Plus, CapCut Pro, Adobe Creative Cloud, Replit Core, Zoom Pro, Apple Music, and Surfshark VPN in NPR via Khalti or eSewa QR.';
+
 export const metadata: Metadata = {
-  title: 'SubPasal — Digital Subscriptions & Software',
-  description: 'Digital subscriptions, video editing, music & software licenses in NPR.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: titleDefault,
+    template: '%s | SubPasal',
+  },
+  description: descriptionDefault,
+  applicationName: 'SubPasal',
+  keywords: [
+    'SubPasal',
+    'SubPasal Nepal',
+    'subpasal.com',
+    'digital subscriptions Nepal',
+    'Netflix Nepal NPR',
+    'ChatGPT Plus Nepal',
+    'CapCut Pro Nepal',
+    'Adobe Creative Cloud Nepal',
+    'Replit Core Nepal',
+    'Zoom Pro Nepal',
+    'Apple Music Nepal',
+    'Surfshark VPN Nepal',
+    'buy subscription Khalti eSewa',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'SubPasal',
+    title: titleDefault,
+    description: descriptionDefault,
+    url: SITE_URL,
+    locale: 'en_US',
+    images: [
+      {
+        url: '/images/logo.png',
+        alt: 'SubPasal — Shop Smart, Live Better',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: titleDefault,
+    description: descriptionDefault,
+    images: ['/images/logo.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: '/images/logo.png',
+    apple: '/images/logo.png',
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
