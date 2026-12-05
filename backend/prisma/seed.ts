@@ -142,6 +142,20 @@ const PRODUCTS = [
       { name: '1 Month', durationDays: 30, pricePaisa: 200000, costPaisa: 0 },
     ],
   },
+  {
+    name: 'Netflix 4K',
+    slug: 'netflix-4k',
+    category: 'Streaming',
+    fulfillmentType: 'account_slot' as const,
+    imageUrl: '/images/netflix-4k.png',
+    description: [
+      'Shared Profile Access',
+      'Full 4K UHD Video Quality',
+    ].join('\n'),
+    plans: [
+      { name: '1 Month (Shared)', durationDays: 30, pricePaisa: 35000, costPaisa: 0 },
+    ],
+  },
 ];
 
 async function main() {
@@ -214,7 +228,7 @@ async function main() {
     });
   }
 
-  console.log('Seeded 8 products + admin@ottp.np');
+  console.log('Seeded 9 products + admin@ottp.np');
 }
 
 main()

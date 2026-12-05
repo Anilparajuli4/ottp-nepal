@@ -63,6 +63,11 @@ const BRAND_STAGE: Record<string, { stage: string; badge: string; code: string }
     badge: 'bg-emerald-50 text-emerald-700',
     code: 'ChatGPT+',
   },
+  'netflix-4k': {
+    stage: 'from-neutral-950 via-red-950 to-red-700',
+    badge: 'bg-red-50 text-red-700',
+    code: 'NETFLIX',
+  },
 };
 
 export function BrandBanner({ product }: { product: Product }) {
