@@ -14,7 +14,7 @@ export default async function StorePage() {
         '@type': 'Organization',
         name: 'SubPasal',
         url: SITE_URL,
-        logo: `${SITE_URL}/images/logo.png`,
+        logo: `${SITE_URL}/icon-512.png`,
       },
       {
         '@type': 'WebSite',
