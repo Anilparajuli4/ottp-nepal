@@ -25,10 +25,16 @@ import adminRoutes from './routes/admin';
 const app = express();
 const port = Number(process.env.PORT) || 4000;
 
-const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
-  .split(',')
-  .map((u) => u.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set([
+    'https://subpasal.com',
+    'https://www.subpasal.com',
+    ...(process.env.FRONTEND_URL || 'http://localhost:3000')
+      .split(',')
+      .map((u) => u.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  ])
+);
 
 app.use(
   cors({
