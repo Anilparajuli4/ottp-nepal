@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { CartButton, CartProvider } from '@/components/CartContext';
 import { UserNav } from '@/components/UserNav';
+import { VisitTracker } from '@/components/VisitTracker';
 import { getWhatsAppUrl } from '@/lib/api';
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F7FF] text-[#0F172A]">
+      <VisitTracker />
       <CartProvider>
         <div className="h-1 w-full bg-gradient-to-r from-[#0B5CFF] via-[#6366F1] to-[#10B981]" />
         <header className="sticky top-0 z-40 border-b border-[#DCE3F7]/80 bg-white/95 backdrop-blur-md">

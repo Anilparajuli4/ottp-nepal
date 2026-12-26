@@ -142,3 +142,13 @@ model Payment {
   createdAt         DateTime       @default(now())
 }
 
+model SiteVisit {
+  id        String   @id @default(uuid())
+  visitorId String
+  path      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId, createdAt])
+}
+

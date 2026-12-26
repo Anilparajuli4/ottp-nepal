@@ -6,7 +6,7 @@ import { uploadBufferToCloudinary } from '../lib/cloudinary';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } });
 
 router.use(requireAuth, requireAdmin);
 
@@ -16,7 +16,19 @@ router.get('/overview', async (_req, res) => {
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [verifiedPayments, pendingAgg, fulfilledOrdersCount, activeSubscriptionsCount, customersCount, plans, recentPayments] =
+  const [
+    verifiedPayments,
+    pendingAgg,
+    fulfilledOrdersCount,
+    activeSubscriptionsCount,
+    customersCount,
+    plans,
+    recentPayments,
+    todayVisitGroups,
+    monthVisitGroups,
+    totalVisitGroups,
+    totalPageViews,
+  ] =
     await Promise.all([
       prisma.payment.findMany({
         where: { status: 'verified' },
@@ -62,6 +74,10 @@ router.get('/overview', async (_req, res) => {
           },
         },
       }),
+      prisma.siteVisit.groupBy({ by: ['visitorId'], where: { createdAt: { gte: startOfDay } } }),
+      prisma.siteVisit.groupBy({ by: ['visitorId'], where: { createdAt: { gte: startOfMonth } } }),
+      prisma.siteVisit.groupBy({ by: ['visitorId'] }),
+      prisma.siteVisit.count(),
     ]);
 
   let totalRevenuePaisa = 0;
@@ -106,6 +122,10 @@ router.get('/overview', async (_req, res) => {
       fulfilledOrdersCount,
       activeSubscriptionsCount,
       customersCount,
+      todayVisitors: todayVisitGroups.length,
+      monthVisitors: monthVisitGroups.length,
+      totalVisitors: totalVisitGroups.length,
+      totalPageViews,
     },
     lowStockPlans,
     recentPayments,

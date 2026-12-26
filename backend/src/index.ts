@@ -56,7 +56,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (res.headersSent) return;
   const errObj = typeof err === 'object' && err !== null ? (err as { name?: string; code?: string; message?: string }) : {};
   if (errObj.code === 'LIMIT_FILE_SIZE') {
-    return res.status(413).json({ error: 'Image file is too large (max 5 MB)' });
+    return res.status(413).json({ error: 'Image file is too large (max 4 MB)' });
   }
   const isDbInit = errObj.name === 'PrismaClientInitializationError';
   res.status(isDbInit ? 503 : 500).json({
@@ -66,7 +66,11 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   });
 });
 
-app.listen(port, () => {
-  console.log(`SubPasal backend listening on http://localhost:${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`SubPasal backend listening on http://localhost:${port}`);
+  });
+}
+
+export default app;
 

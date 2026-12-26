@@ -18,6 +18,10 @@ interface OverviewData {
     fulfilledOrdersCount: number;
     activeSubscriptionsCount: number;
     customersCount: number;
+    todayVisitors: number;
+    monthVisitors: number;
+    totalVisitors: number;
+    totalPageViews: number;
   };
   lowStockPlans: Array<{ planId: string; productName: string; planName: string; availableSlots: number }>;
   recentPayments: Array<{
@@ -310,6 +314,20 @@ export default function AdminPage() {
                   { accent: 'border-t-[#8B5CF6]', label: 'Estimated Net Profit', val: formatNpr(overview.metrics.netProfitPaisa), sub: `Supplier cost: ${formatNpr(overview.metrics.estimatedCostPaisa)}` },
                   { accent: 'border-t-emerald-500', label: 'This Month', val: formatNpr(overview.metrics.monthRevenuePaisa), sub: `${overview.metrics.fulfilledOrdersCount} fulfilled orders` },
                   { accent: 'border-t-amber-500', label: 'Pending QR Review', val: formatNpr(overview.metrics.pendingVerificationPaisa), sub: `${overview.metrics.pendingCount} awaiting approval` },
+                ].map((card) => (
+                  <div key={card.label} className={`rounded-xl border border-slate-200 border-t-2 ${card.accent} bg-white p-5 shadow-2xs`}>
+                    <p className="text-xs font-medium text-slate-500">{card.label}</p>
+                    <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">{card.val}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{card.sub}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { accent: 'border-t-sky-500', label: 'Visitors Today', val: overview.metrics.todayVisitors.toLocaleString(), sub: 'Unique visitors today' },
+                  { accent: 'border-t-indigo-500', label: 'Visitors This Month', val: overview.metrics.monthVisitors.toLocaleString(), sub: `${overview.metrics.totalPageViews.toLocaleString()} total page views` },
+                  { accent: 'border-t-teal-500', label: 'Total Unique Visitors', val: overview.metrics.totalVisitors.toLocaleString(), sub: `${overview.metrics.customersCount} registered accounts` },
                 ].map((card) => (
                   <div key={card.label} className={`rounded-xl border border-slate-200 border-t-2 ${card.accent} bg-white p-5 shadow-2xs`}>
                     <p className="text-xs font-medium text-slate-500">{card.label}</p>
